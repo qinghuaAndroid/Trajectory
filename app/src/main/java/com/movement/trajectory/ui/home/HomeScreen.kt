@@ -1,9 +1,13 @@
 package com.movement.trajectory.ui.home
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -51,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.movement.trajectory.ui.components.PrimaryGradientButton
 import com.movement.trajectory.ui.components.StatusCard
@@ -63,12 +68,24 @@ fun HomeScreen(
     onNavigateToSettings: () -> Unit
 ) {
     val context = LocalContext.current
+    val activity = LocalActivity.current
     val isRecording by viewModel.isRecording.collectAsState()
     val intervalSeconds by viewModel.intervalSeconds.collectAsState()
     val pointCount by viewModel.pointCount.collectAsState()
     val lastPoint by viewModel.lastPoint.collectAsState()
 
     var showStopDialog by remember { mutableStateOf(false) }
+    var showLocationRationale by remember { mutableStateOf(false) }
+    var showLocationSettings by remember { mutableStateOf(false) }
+
+    val permissionsToRequest = mutableListOf(
+        Manifest.permission.ACCESS_FINE_LOCATION,
+        Manifest.permission.ACCESS_COARSE_LOCATION
+    ).apply {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }.toTypedArray()
 
     LaunchedEffect(Unit) {
         viewModel.refreshStats()
@@ -79,26 +96,20 @@ fun HomeScreen(
         contract = ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
         val fineGranted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] ?: false
-        val coarseGranted = permissions[Manifest.permission.ACCESS_COARSE_LOCATION] ?: false
-
-        if (fineGranted || coarseGranted) {
+        if (fineGranted) {
             viewModel.startRecording(context)
             Toast.makeText(context, "已启动轨迹打点记录", Toast.LENGTH_SHORT).show()
+        } else if (activity != null && ActivityCompat.shouldShowRequestPermissionRationale(
+                activity, Manifest.permission.ACCESS_FINE_LOCATION
+            )
+        ) {
+            Toast.makeText(context, "轨迹记录需要精确位置权限，请重新开始并选择「精确位置」", Toast.LENGTH_LONG).show()
         } else {
-            Toast.makeText(context, "定位权限已被拒绝，无法开启记录。请在系统设置中开启定位权限", Toast.LENGTH_LONG).show()
+            showLocationSettings = true
         }
     }
 
     val handleStartClick = {
-        val permissionsToRequest = mutableListOf(
-            Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.ACCESS_COARSE_LOCATION
-        )
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            permissionsToRequest.add(Manifest.permission.POST_NOTIFICATIONS)
-        }
-
         val hasFine = ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.ACCESS_FINE_LOCATION
@@ -109,11 +120,18 @@ fun HomeScreen(
             Manifest.permission.ACCESS_COARSE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
 
-        if (hasFine || hasCoarse) {
+        if (hasFine) {
             viewModel.startRecording(context)
             Toast.makeText(context, "已启动轨迹打点记录", Toast.LENGTH_SHORT).show()
+        } else if (activity != null && ActivityCompat.shouldShowRequestPermissionRationale(
+                activity, Manifest.permission.ACCESS_FINE_LOCATION
+            )
+        ) {
+            showLocationRationale = true
+        } else if (hasCoarse) {
+            showLocationSettings = true
         } else {
-            permissionLauncher.launch(permissionsToRequest.toTypedArray())
+            permissionLauncher.launch(permissionsToRequest)
         }
     }
 
@@ -224,6 +242,42 @@ fun HomeScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
         }
+    }
+
+    if (showLocationRationale || showLocationSettings) {
+        AlertDialog(
+            onDismissRequest = {
+                showLocationRationale = false
+                showLocationSettings = false
+            },
+            title = { Text("需要精确位置权限") },
+            text = { Text("模糊位置可能偏离实际地点数公里。记录运动轨迹需要开启定位权限，并选择「精确位置」。") },
+            confirmButton = {
+                TextButton(onClick = {
+                    val openSettings = showLocationSettings
+                    showLocationRationale = false
+                    showLocationSettings = false
+                    if (openSettings) {
+                        context.startActivity(
+                            Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.fromParts("package", context.packageName, null)
+                            )
+                        )
+                    } else {
+                        permissionLauncher.launch(permissionsToRequest)
+                    }
+                }) {
+                    Text(if (showLocationSettings) "前往设置" else "继续授权")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showLocationRationale = false
+                    showLocationSettings = false
+                }) { Text("取消") }
+            }
+        )
     }
 
     // Stop Confirmation Dialog

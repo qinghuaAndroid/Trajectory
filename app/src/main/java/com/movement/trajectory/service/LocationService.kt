@@ -10,22 +10,26 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.movement.trajectory.MainActivity
 import com.movement.trajectory.R
 import com.movement.trajectory.data.db.TrackDatabaseHelper
 import com.movement.trajectory.data.model.TrackPoint
 import com.movement.trajectory.data.pref.PreferenceManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlin.coroutines.coroutineContext
 import kotlin.time.Duration.Companion.milliseconds
 
 class LocationService : Service() {
@@ -135,19 +139,29 @@ class LocationService : Service() {
     private suspend fun captureAndRecordPoint() {
         try {
             val location = locationHelper.getCurrentLocation()
-            if (location != null) {
-                val address = locationHelper.getAddress(location.latitude, location.longitude)
-                val point = TrackPoint(
-                    latitude = location.latitude,
-                    longitude = location.longitude,
-                    address = address,
-                    timestamp = System.currentTimeMillis()
+            if (location == null) {
+                coroutineContext.ensureActive()
+                updateNotificationContent(
+                    prefManager.getRecordIntervalSeconds(),
+                    "本次未获取可靠定位，已跳过打点；请检查精确位置权限和系统定位"
                 )
-                dbHelper.insertTrackPoint(point)
-                _lastPoint.value = point
+                return
             }
+            val address = locationHelper.getAddress(location.latitude, location.longitude)
+            coroutineContext.ensureActive()
+            val point = TrackPoint(
+                latitude = location.latitude,
+                longitude = location.longitude,
+                address = address,
+                timestamp = location.time
+            )
+            dbHelper.insertTrackPoint(point)
+            _lastPoint.value = point
+            updateNotificationContent(prefManager.getRecordIntervalSeconds())
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            e.printStackTrace()
+            Log.e("LocationService", "Failed to capture track point", e)
         }
     }
 
@@ -173,12 +187,12 @@ class LocationService : Service() {
         }
     }
 
-    private fun updateNotificationContent(intervalSec: Int) {
+    private fun updateNotificationContent(intervalSec: Int, status: String? = null) {
         val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        notificationManager.notify(NOTIFICATION_ID, buildNotification(intervalSec))
+        notificationManager.notify(NOTIFICATION_ID, buildNotification(intervalSec, status))
     }
 
-    private fun buildNotification(intervalSec: Int): Notification {
+    private fun buildNotification(intervalSec: Int, status: String? = null): Notification {
         val intent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
@@ -197,7 +211,7 @@ class LocationService : Service() {
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("运动轨迹记录中")
-            .setContentText("正在后台持续打点（打点间隔: $intervalDesc）")
+            .setContentText(status ?: "正在后台持续打点（打点间隔: $intervalDesc）")
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setOngoing(true)
             .setContentIntent(pendingIntent)
