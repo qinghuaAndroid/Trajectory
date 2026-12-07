@@ -22,7 +22,7 @@
     <string name="track_title">轨迹路线地图</string>
     <string name="track_points_count_format">共包含 %d 个打点位置</string>
     <string name="refresh_track">刷新轨迹</string>
-    <string name="loading_points">正在读取轨迹点...</string>
+    <string name="loading_points">正在读取轨迹点…</string>
     <string name="refresh_data">刷新数据</string>
     <string name="point_start">起点</string>
     <string name="point_end">终点</string>
@@ -40,6 +40,16 @@
     <string name="interval_setting_title">自动打点时间间隔</string>
     <string name="interval_setting_desc">应用在后台运行时，将按照设定的时间间隔定期记录当前的坐标及详细地址。</string>
     <string name="interval_toast_format">打点间隔已修改为 %s</string>
+
+    <string name="language_setting_title">应用语言</string>
+    <string name="language_setting_desc">选择应用显示界面语言（支持简体中文、繁体中文、英文）</string>
+    <string name="language_dialog_title">选择语言</string>
+    <string name="lang_system">跟随系统</string>
+    <string name="lang_zh_cn">简体中文</string>
+    <string name="lang_zh_tw">繁体中文</string>
+    <string name="lang_en">English</string>
+    <string name="language_toast">语言已切换</string>
+
     <string name="clear_data_title">清除轨迹数据</string>
     <string name="clear_data_desc">目前本地已存储 %d 条轨迹位置数据。清空后所有历史路线将永久删除且不可恢复。</string>
     <string name="clear_data_btn">清空全部轨迹记录</string>

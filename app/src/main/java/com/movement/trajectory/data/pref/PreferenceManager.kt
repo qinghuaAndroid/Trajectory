@@ -17,6 +17,7 @@ class PreferenceManager private constructor(context: Context) {
     companion object {
         private const val PREF_NAME = "trajectory_prefs"
         private const val KEY_RECORD_INTERVAL = "record_interval_seconds"
+        private const val KEY_LANGUAGE = "app_language"
         const val DEFAULT_INTERVAL_SECONDS = 60
 
         @Volatile
@@ -37,5 +38,13 @@ class PreferenceManager private constructor(context: Context) {
         val valToSave = if (seconds < 5) 5 else seconds
         prefs.edit().putInt(KEY_RECORD_INTERVAL, valToSave).apply()
         _intervalSeconds.value = valToSave
+    }
+
+    fun getAppLanguage(): String {
+        return prefs.getString(KEY_LANGUAGE, "") ?: ""
+    }
+
+    fun setAppLanguage(language: String) {
+        prefs.edit().putString(KEY_LANGUAGE, language).apply()
     }
 }

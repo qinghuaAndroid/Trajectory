@@ -2,6 +2,8 @@ package com.movement.trajectory.ui.settings
 
 import android.app.Application
 import android.content.Context
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.movement.trajectory.data.db.TrackDatabaseHelper
@@ -24,6 +26,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val _pointCount = MutableStateFlow(0)
     val pointCount: StateFlow<Int> = _pointCount.asStateFlow()
 
+    private val _currentLanguage = MutableStateFlow(prefManager.getAppLanguage())
+    val currentLanguage: StateFlow<String> = _currentLanguage.asStateFlow()
+
     init {
         loadPointCount()
     }
@@ -42,6 +47,17 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         if (LocationService.isRecording.value) {
             LocationService.updateInterval(context)
         }
+    }
+
+    fun setLanguage(languageTag: String) {
+        prefManager.setAppLanguage(languageTag)
+        _currentLanguage.value = languageTag
+        val localeList = if (languageTag.isEmpty()) {
+            LocaleListCompat.getEmptyLocaleList()
+        } else {
+            LocaleListCompat.forLanguageTags(languageTag)
+        }
+        AppCompatDelegate.setApplicationLocales(localeList)
     }
 
     fun clearAllData(context: Context, onCleared: () -> Unit) {

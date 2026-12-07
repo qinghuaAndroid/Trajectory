@@ -2,6 +2,7 @@ package com.movement.trajectory.ui.settings
 
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -19,8 +20,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -64,8 +67,10 @@ fun SettingsScreen(
     val context = LocalContext.current
     val currentInterval by viewModel.intervalSeconds.collectAsState()
     val pointCount by viewModel.pointCount.collectAsState()
+    val currentLanguage by viewModel.currentLanguage.collectAsState()
 
     var showClearDialog by remember { mutableStateOf(false) }
+    var showLanguageDialog by remember { mutableStateOf(false) }
 
     val options = listOf(
         IntervalOption(stringResource(R.string.interval_30s), 30),
@@ -179,6 +184,54 @@ fun SettingsScreen(
                 }
             }
 
+            // Card: Language Setting
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showLanguageDialog = true },
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Language,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                text = stringResource(R.string.language_setting_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            val langDisplay = when (currentLanguage) {
+                                "zh-CN" -> stringResource(R.string.lang_zh_cn)
+                                "zh-TW", "zh-Hant" -> stringResource(R.string.lang_zh_tw)
+                                "en" -> stringResource(R.string.lang_en)
+                                else -> stringResource(R.string.lang_system)
+                            }
+                            Text(
+                                text = langDisplay,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+            }
+
             // Card 2: Clear Data
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -225,6 +278,59 @@ fun SettingsScreen(
                         Text(text = stringResource(R.string.clear_data_btn), fontWeight = FontWeight.Bold)
                     }
                 }
+            }
+
+            // Language Selection Dialog
+            if (showLanguageDialog) {
+                val languages = listOf(
+                    "" to stringResource(R.string.lang_system),
+                    "zh-CN" to stringResource(R.string.lang_zh_cn),
+                    "zh-TW" to stringResource(R.string.lang_zh_tw),
+                    "en" to stringResource(R.string.lang_en)
+                )
+                AlertDialog(
+                    onDismissRequest = { showLanguageDialog = false },
+                    title = { Text(stringResource(R.string.language_dialog_title), fontWeight = FontWeight.Bold) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            languages.forEach { (tag, name) ->
+                                val selected = currentLanguage == tag
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            showLanguageDialog = false
+                                            viewModel.setLanguage(tag)
+                                            Toast.makeText(context, R.string.language_toast, Toast.LENGTH_SHORT).show()
+                                        }
+                                        .padding(vertical = 12.dp, horizontal = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = name,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                    )
+                                    if (selected) {
+                                        Icon(
+                                            imageVector = Icons.Default.Check,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {},
+                    dismissButton = {
+                        TextButton(onClick = { showLanguageDialog = false }) {
+                            Text(stringResource(R.string.cancel))
+                        }
+                    }
+                )
             }
 
             // Secondary Confirmation Modal Dialog
