@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 class LocationService : Service() {
 
@@ -109,7 +110,7 @@ class LocationService : Service() {
             // Step 2: Loop based on current interval
             while (_isRecording.value) {
                 val intervalSec = prefManager.getRecordIntervalSeconds()
-                delay(intervalSec * 1000L)
+                delay((intervalSec * 1000L).milliseconds)
                 if (_isRecording.value) {
                     captureAndRecordPoint()
                 }
@@ -123,7 +124,7 @@ class LocationService : Service() {
             while (_isRecording.value) {
                 val intervalSec = prefManager.getRecordIntervalSeconds()
                 updateNotificationContent(intervalSec)
-                delay(intervalSec * 1000L)
+                delay((intervalSec * 1000L).milliseconds)
                 if (_isRecording.value) {
                     captureAndRecordPoint()
                 }
