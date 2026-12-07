@@ -28,49 +28,49 @@ class LocationManagerHelper(private val context: Context) {
     @SuppressLint("MissingPermission")
     suspend fun getCurrentLocation(): Location? = withContext(Dispatchers.IO) {
         suspendCancellableCoroutine { continuation ->
-            val cancellationTokenSource = CancellationTokenSource()
-
-            // Request fresh high-accuracy location from FusedLocationProvider
-            fusedLocationClient.getCurrentLocation(
-                Priority.PRIORITY_HIGH_ACCURACY,
-                cancellationTokenSource.token
-            ).addOnSuccessListener { location ->
-                if (location != null && isFreshLocation(location)) {
-                    if (continuation.isActive) continuation.resume(location)
-                } else {
-                    // Fallback to fresh GPS/Network provider from system LocationManager
-                    val bestSystemLoc = getBestFreshSystemLocation()
-                    if (bestSystemLoc != null) {
-                        if (continuation.isActive) continuation.resume(bestSystemLoc)
-                    } else if (location != null) {
-                        // If no fresher location exists, return what we got even if slightly older
-                        if (continuation.isActive) continuation.resume(location)
-                    } else {
-                        // Last resort: last known location
-                        fusedLocationClient.lastLocation.addOnSuccessListener { lastLoc ->
-                            if (continuation.isActive) continuation.resume(lastLoc)
-                        }.addOnFailureListener {
-                            if (continuation.isActive) continuation.resume(null)
-                        }
+            // Step 1: Try fast lastLocation first for instant response if fresh (< 45 seconds)
+            fusedLocationClient.lastLocation.addOnSuccessListener { lastLoc ->
+                if (lastLoc != null && isRecentLocation(lastLoc, 45_000L)) {
+                    if (continuation.isActive) {
+                        continuation.resume(lastLoc)
+                        return@addOnSuccessListener
                     }
                 }
-            }.addOnFailureListener {
-                val bestSystemLoc = getBestFreshSystemLocation()
-                if (continuation.isActive) {
-                    continuation.resume(bestSystemLoc)
-                }
-            }
 
-            continuation.invokeOnCancellation {
-                cancellationTokenSource.cancel()
+                // Step 2: Request fresh high-accuracy location
+                val cancellationTokenSource = CancellationTokenSource()
+                fusedLocationClient.getCurrentLocation(
+                    Priority.PRIORITY_HIGH_ACCURACY,
+                    cancellationTokenSource.token
+                ).addOnSuccessListener { freshLoc ->
+                    if (freshLoc != null) {
+                        if (continuation.isActive) continuation.resume(freshLoc)
+                    } else {
+                        val systemLoc = getBestFreshSystemLocation()
+                        if (continuation.isActive) continuation.resume(systemLoc ?: lastLoc)
+                    }
+                }.addOnFailureListener {
+                    val systemLoc = getBestFreshSystemLocation()
+                    if (continuation.isActive) continuation.resume(systemLoc ?: lastLoc)
+                }
+            }.addOnFailureListener {
+                val cancellationTokenSource = CancellationTokenSource()
+                fusedLocationClient.getCurrentLocation(
+                    Priority.PRIORITY_HIGH_ACCURACY,
+                    cancellationTokenSource.token
+                ).addOnSuccessListener { freshLoc ->
+                    if (continuation.isActive) continuation.resume(freshLoc)
+                }.addOnFailureListener {
+                    val systemLoc = getBestFreshSystemLocation()
+                    if (continuation.isActive) continuation.resume(systemLoc)
+                }
             }
         }
     }
 
-    private fun isFreshLocation(location: Location): Boolean {
+    private fun isRecentLocation(location: Location, maxAgeMs: Long): Boolean {
         val age = System.currentTimeMillis() - location.time
-        // Consider location fresh if within 90 seconds and accuracy is reasonable (< 500 meters)
-        return age < 90_000L && (location.hasAccuracy().not() || location.accuracy < 500f)
+        return age < maxAgeMs && (location.hasAccuracy().not() || location.accuracy < 300f)
     }
 
     @RequiresPermission(allOf = [Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION])
@@ -80,14 +80,13 @@ class LocationManagerHelper(private val context: Context) {
             val netLoc = locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
             val currentTime = System.currentTimeMillis()
 
-            val validGps = gpsLoc != null && (currentTime - gpsLoc.time < 120_000L)
-            val validNet = netLoc != null && (currentTime - netLoc.time < 120_000L)
+            val validGps = gpsLoc != null && (currentTime - gpsLoc.time < 90_000L)
+            val validNet = netLoc != null && (currentTime - netLoc.time < 90_000L)
 
             return when {
                 validGps && validNet -> if (gpsLoc.time > netLoc.time) gpsLoc else netLoc
                 validGps -> gpsLoc
                 validNet -> netLoc
-                gpsLoc != null && netLoc != null -> if (gpsLoc.time > netLoc.time) gpsLoc else netLoc
                 else -> gpsLoc ?: netLoc
             }
         } catch (e: Exception) {
