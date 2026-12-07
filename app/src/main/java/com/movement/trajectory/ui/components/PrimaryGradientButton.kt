@@ -31,9 +31,11 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.movement.trajectory.R
 import com.movement.trajectory.ui.theme.StartButtonGradientEnd
 import com.movement.trajectory.ui.theme.StartButtonGradientStart
 import com.movement.trajectory.ui.theme.StopButtonGradientEnd
@@ -107,13 +109,13 @@ fun PrimaryGradientButton(
             ) {
                 Icon(
                     imageVector = if (isRecording) Icons.Default.Stop else Icons.Default.PlayArrow,
-                    contentDescription = if (isRecording) "停止" else "开始",
+                    contentDescription = if (isRecording) stringResource(R.string.btn_stop) else stringResource(R.string.btn_start),
                     tint = Color.White,
                     modifier = Modifier.size(54.dp)
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = if (isRecording) "STOP" else "START",
+                    text = if (isRecording) stringResource(R.string.btn_stop_text) else stringResource(R.string.btn_start_text),
                     fontSize = 24.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = Color.White,
@@ -121,7 +123,7 @@ fun PrimaryGradientButton(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = if (isRecording) "点击停止记录" else "点击开始记录",
+                    text = if (isRecording) stringResource(R.string.btn_stop_hint) else stringResource(R.string.btn_start_hint),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                     color = Color.White.copy(alpha = 0.85f)

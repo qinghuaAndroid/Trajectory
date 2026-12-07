@@ -48,8 +48,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.movement.trajectory.R
 
 data class IntervalOption(val label: String, val seconds: Int)
 
@@ -66,12 +68,12 @@ fun SettingsScreen(
     var showClearDialog by remember { mutableStateOf(false) }
 
     val options = listOf(
-        IntervalOption("30秒", 30),
-        IntervalOption("1分钟 (默认)", 60),
-        IntervalOption("2分钟", 120),
-        IntervalOption("5分钟", 300),
-        IntervalOption("10分钟", 600),
-        IntervalOption("15分钟", 900)
+        IntervalOption(stringResource(R.string.interval_30s), 30),
+        IntervalOption(stringResource(R.string.interval_1min), 60),
+        IntervalOption(stringResource(R.string.interval_2min), 120),
+        IntervalOption(stringResource(R.string.interval_5min), 300),
+        IntervalOption(stringResource(R.string.interval_10min), 600),
+        IntervalOption(stringResource(R.string.interval_15min), 900)
     )
 
     LaunchedEffect(Unit) {
@@ -83,7 +85,7 @@ fun SettingsScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "偏好配置与设置",
+                        text = stringResource(R.string.settings_title),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
@@ -92,7 +94,7 @@ fun SettingsScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "返回"
+                            contentDescription = stringResource(R.string.back)
                         )
                     }
                 },
@@ -128,7 +130,7 @@ fun SettingsScreen(
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = "自动打点时间间隔",
+                            text = stringResource(R.string.interval_setting_title),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -137,7 +139,7 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.height(6.dp))
 
                     Text(
-                        text = "应用在后台运行时，将按照设定的时间间隔定期记录当前的坐标及详细地址。",
+                        text = stringResource(R.string.interval_setting_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -157,7 +159,7 @@ fun SettingsScreen(
                                     viewModel.setIntervalSeconds(context, option.seconds)
                                     Toast.makeText(
                                         context,
-                                        "打点间隔已修改为 ${option.label}",
+                                        context.getString(R.string.interval_toast_format, option.label),
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 },
@@ -194,7 +196,7 @@ fun SettingsScreen(
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = "清除轨迹数据",
+                            text = stringResource(R.string.clear_data_title),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -203,7 +205,7 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.height(6.dp))
 
                     Text(
-                        text = "目前本地已存储 $pointCount 条轨迹位置数据。清空后所有历史路线将永久删除且不可恢复。",
+                        text = stringResource(R.string.clear_data_desc, pointCount),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -220,7 +222,7 @@ fun SettingsScreen(
                     ) {
                         Icon(imageVector = Icons.Default.Delete, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = "清空全部轨迹记录", fontWeight = FontWeight.Bold)
+                        Text(text = stringResource(R.string.clear_data_btn), fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -239,13 +241,13 @@ fun SettingsScreen(
                     },
                     title = {
                         Text(
-                            text = "确认清空全部轨迹数据？",
+                            text = stringResource(R.string.clear_dialog_title),
                             fontWeight = FontWeight.Bold
                         )
                     },
                     text = {
                         Text(
-                            text = "此操作将永久清空数据库中的全部 $pointCount 条轨迹数据。若当前正在进行后台记录，记录任务也将同步停止。此操作无法撤销。",
+                            text = stringResource(R.string.clear_dialog_text, pointCount),
                             style = MaterialTheme.typography.bodyMedium
                         )
                     },
@@ -254,19 +256,19 @@ fun SettingsScreen(
                             onClick = {
                                 showClearDialog = false
                                 viewModel.clearAllData(context) {
-                                    Toast.makeText(context, "已清空全部轨迹数据", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, R.string.clear_toast, Toast.LENGTH_SHORT).show()
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.error
                             )
                         ) {
-                            Text("确认清空", fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.clear_confirm), fontWeight = FontWeight.Bold)
                         }
                     },
                     dismissButton = {
                         TextButton(onClick = { showClearDialog = false }) {
-                            Text("取消")
+                            Text(stringResource(R.string.cancel))
                         }
                     }
                 )

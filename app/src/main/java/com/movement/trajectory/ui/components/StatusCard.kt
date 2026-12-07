@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material3.Card
@@ -35,12 +34,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.movement.trajectory.R
 import com.movement.trajectory.data.model.TrackPoint
 import com.movement.trajectory.ui.theme.StatusRecordingGlow
 import com.movement.trajectory.ui.theme.StatusRecordingGreen
@@ -86,7 +84,7 @@ fun StatusCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "运行状态",
+                    text = stringResource(R.string.status_title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -94,12 +92,12 @@ fun StatusCard(
 
                 // Recording Status Badge
                 val intervalText = if (intervalSeconds % 60 == 0) {
-                    "${intervalSeconds / 60} 分钟"
+                    stringResource(R.string.unit_minutes, intervalSeconds / 60)
                 } else {
-                    "$intervalSeconds 秒"
+                    stringResource(R.string.unit_seconds, intervalSeconds)
                 }
 
-                val statusText = if (isRecording) "记录中 · 每 $intervalText" else "未记录"
+                val statusText = if (isRecording) stringResource(R.string.status_recording_format, intervalText) else stringResource(R.string.status_stopped)
                 val statusColor = if (isRecording) StatusRecordingGreen else StatusStoppedGray
 
                 Box(
@@ -168,14 +166,14 @@ fun StatusCard(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "积累打点",
+                                text = stringResource(R.string.stats_points),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "$pointCount 个",
+                            text = stringResource(R.string.unit_count, pointCount),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -201,16 +199,16 @@ fun StatusCard(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "打点间隔",
+                                text = stringResource(R.string.stats_interval),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Spacer(modifier = Modifier.height(6.dp))
                         val intervalDisplay = if (intervalSeconds % 60 == 0) {
-                            "${intervalSeconds / 60} 分钟"
+                            stringResource(R.string.unit_minutes, intervalSeconds / 60)
                         } else {
-                            "$intervalSeconds 秒"
+                            stringResource(R.string.unit_seconds, intervalSeconds)
                         }
                         Text(
                             text = intervalDisplay,
@@ -245,7 +243,7 @@ fun StatusCard(
                         Spacer(modifier = Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "最近打点: ${lastPoint.address}",
+                                text = stringResource(R.string.last_point_format, lastPoint.address),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface,
@@ -255,7 +253,7 @@ fun StatusCard(
                             val formattedTime = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
                                 .format(Date(lastPoint.timestamp))
                             Text(
-                                text = "采集时间: $formattedTime · (${"%.4f".format(lastPoint.latitude)}, ${"%.4f".format(lastPoint.longitude)})",
+                                text = stringResource(R.string.last_point_detail_format, formattedTime, lastPoint.latitude, lastPoint.longitude),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

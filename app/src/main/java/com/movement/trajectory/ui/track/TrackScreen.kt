@@ -44,9 +44,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.movement.trajectory.R
 import com.movement.trajectory.ui.components.TrackMapCanvas
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -72,12 +74,12 @@ fun TrackScreen(
                 title = {
                     Column {
                         Text(
-                            text = "轨迹路线地图",
+                            text = stringResource(R.string.track_title),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "共包含 ${points.size} 个打点位置",
+                            text = stringResource(R.string.track_points_count_format, points.size),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -87,7 +89,7 @@ fun TrackScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "返回"
+                            contentDescription = stringResource(R.string.back)
                         )
                     }
                 },
@@ -95,7 +97,7 @@ fun TrackScreen(
                     IconButton(onClick = { viewModel.loadTrackPoints() }) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
-                            contentDescription = "刷新轨迹"
+                            contentDescription = stringResource(R.string.refresh_track)
                         )
                     }
                 },
@@ -136,7 +138,7 @@ fun TrackScreen(
                         ) {
                             CircularProgressIndicator(modifier = Modifier.size(24.dp))
                             Spacer(modifier = Modifier.width(16.dp))
-                            Text(text = "正在读取轨迹点...", style = MaterialTheme.typography.bodyMedium)
+                            Text(text = stringResource(R.string.loading_points), style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }
@@ -151,7 +153,7 @@ fun TrackScreen(
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer
             ) {
-                Icon(imageVector = Icons.Default.Refresh, contentDescription = "刷新数据")
+                Icon(imageVector = Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh_data))
             }
 
             // Bottom Detail Card for Selected Point
@@ -166,9 +168,9 @@ fun TrackScreen(
                 selectedPoint?.let { point ->
                     val index = points.indexOf(point) + 1
                     val pointTypeLabel = when (points.indexOf(point)) {
-                        0 -> "起点"
-                        points.lastIndex -> "终点"
-                        else -> "途经点 $index"
+                        0 -> stringResource(R.string.point_start)
+                        points.lastIndex -> stringResource(R.string.point_end)
+                        else -> stringResource(R.string.point_waypoint_format, index)
                     }
 
                     Card(
@@ -204,7 +206,7 @@ fun TrackScreen(
                                     }
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "点位信息 ($index / ${points.size})",
+                                        text = stringResource(R.string.point_info_format, index, points.size),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -216,7 +218,7 @@ fun TrackScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Close,
-                                        contentDescription = "关闭",
+                                        contentDescription = stringResource(R.string.close),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -237,7 +239,7 @@ fun TrackScreen(
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Column {
                                     Text(
-                                        text = "详细地址",
+                                        text = stringResource(R.string.address_label),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )

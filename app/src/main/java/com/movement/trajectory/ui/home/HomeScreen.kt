@@ -53,10 +53,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import com.movement.trajectory.R
 import com.movement.trajectory.ui.components.PrimaryGradientButton
 import com.movement.trajectory.ui.components.StatusCard
 
@@ -98,12 +100,12 @@ fun HomeScreen(
         val fineGranted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] ?: false
         if (fineGranted) {
             viewModel.startRecording(context)
-            Toast.makeText(context, "已启动轨迹打点记录", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, R.string.toast_start_recording, Toast.LENGTH_SHORT).show()
         } else if (activity != null && ActivityCompat.shouldShowRequestPermissionRationale(
                 activity, Manifest.permission.ACCESS_FINE_LOCATION
             )
         ) {
-            Toast.makeText(context, "轨迹记录需要精确位置权限，请重新开始并选择「精确位置」", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, R.string.toast_location_rationale, Toast.LENGTH_LONG).show()
         } else {
             showLocationSettings = true
         }
@@ -122,7 +124,7 @@ fun HomeScreen(
 
         if (hasFine) {
             viewModel.startRecording(context)
-            Toast.makeText(context, "已启动轨迹打点记录", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, R.string.toast_start_recording, Toast.LENGTH_SHORT).show()
         } else if (activity != null && ActivityCompat.shouldShowRequestPermissionRationale(
                 activity, Manifest.permission.ACCESS_FINE_LOCATION
             )
@@ -135,23 +137,24 @@ fun HomeScreen(
         }
     }
 
+    val intervalText = if (intervalSeconds % 60 == 0) {
+        stringResource(R.string.unit_minutes, intervalSeconds / 60)
+    } else {
+        stringResource(R.string.unit_seconds, intervalSeconds)
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
                     Column {
                         Text(
-                            text = "运动轨迹记录",
+                            text = stringResource(R.string.app_name),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
-                        val intervalText = if (intervalSeconds % 60 == 0) {
-                            "${intervalSeconds / 60} 分钟"
-                        } else {
-                            "$intervalSeconds 秒"
-                        }
                         Text(
-                            text = if (isRecording) "记录中 · 每 $intervalText" else "未记录",
+                            text = if (isRecording) stringResource(R.string.status_recording_format, intervalText) else stringResource(R.string.status_stopped),
                             style = MaterialTheme.typography.bodySmall,
                             color = if (isRecording) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -161,14 +164,14 @@ fun HomeScreen(
                     IconButton(onClick = onNavigateToTrack) {
                         Icon(
                             imageVector = Icons.Default.Map,
-                            contentDescription = "轨迹页面",
+                            contentDescription = stringResource(R.string.track_title),
                             tint = MaterialTheme.colorScheme.primary
                         )
                     }
                     IconButton(onClick = onNavigateToSettings) {
                         Icon(
                             imageVector = Icons.Default.Settings,
-                            contentDescription = "设置页面",
+                            contentDescription = stringResource(R.string.settings_title),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -233,7 +236,7 @@ fun HomeScreen(
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        text = "提示: 点击 START 后前后台将持续按设定间隔自动打点并写入数据库。可点击右上角「轨迹」查看路线地图或「设置」修改打点间隔。",
+                        text = stringResource(R.string.home_tip),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -250,8 +253,8 @@ fun HomeScreen(
                 showLocationRationale = false
                 showLocationSettings = false
             },
-            title = { Text("需要精确位置权限") },
-            text = { Text("模糊位置可能偏离实际地点数公里。记录运动轨迹需要开启定位权限，并选择「精确位置」。") },
+            title = { Text(stringResource(R.string.dialog_permission_title)) },
+            text = { Text(stringResource(R.string.dialog_permission_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     val openSettings = showLocationSettings
@@ -268,14 +271,14 @@ fun HomeScreen(
                         permissionLauncher.launch(permissionsToRequest)
                     }
                 }) {
-                    Text(if (showLocationSettings) "前往设置" else "继续授权")
+                    Text(if (showLocationSettings) stringResource(R.string.go_to_settings) else stringResource(R.string.continue_auth))
                 }
             },
             dismissButton = {
                 TextButton(onClick = {
                     showLocationRationale = false
                     showLocationSettings = false
-                }) { Text("取消") }
+                }) { Text(stringResource(R.string.cancel)) }
             }
         )
     }
@@ -294,13 +297,13 @@ fun HomeScreen(
             },
             title = {
                 Text(
-                    text = "确认停止记录轨迹？",
+                    text = stringResource(R.string.dialog_stop_title),
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
-                    text = "停止后将结束当前的后台定时打点任务。已记录的轨迹数据会完整保留在本地轨迹页中。",
+                    text = stringResource(R.string.dialog_stop_text),
                     style = MaterialTheme.typography.bodyMedium
                 )
             },
@@ -309,18 +312,18 @@ fun HomeScreen(
                     onClick = {
                         showStopDialog = false
                         viewModel.stopRecording(context)
-                        Toast.makeText(context, "已停止轨迹打点记录", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, R.string.toast_stop_recording, Toast.LENGTH_SHORT).show()
                     },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error
                     )
                 ) {
-                    Text("确认停止", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.stop_confirm), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showStopDialog = false }) {
-                    Text("继续记录")
+                    Text(stringResource(R.string.continue_recording))
                 }
             }
         )

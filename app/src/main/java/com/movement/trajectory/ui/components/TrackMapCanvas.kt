@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.movement.trajectory.R
 import com.movement.trajectory.data.model.TrackPoint
 import org.osmdroid.config.Configuration
 import org.osmdroid.events.MapEventsReceiver
@@ -62,19 +63,19 @@ fun TrackMapCanvas(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(
                     imageVector = Icons.Default.Map,
-                    contentDescription = "暂无数据",
+                    contentDescription = context.getString(R.string.no_data),
                     modifier = Modifier.size(64.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "暂无轨迹记录",
+                    text = context.getString(R.string.no_track_records),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "开启记录后将在此处自动绘制行动轨迹路线",
+                    text = context.getString(R.string.no_track_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                 )
@@ -132,9 +133,9 @@ fun TrackMapCanvas(
                             }
 
                             val label = when (index) {
-                                0 -> "起点: ${point.address}"
-                                points.lastIndex -> "终点: ${point.address}"
-                                else -> "点 ${index + 1}: ${point.address}"
+                                0 -> "${context.getString(R.string.point_start)}: ${point.address}"
+                                points.lastIndex -> "${context.getString(R.string.point_end)}: ${point.address}"
+                                else -> context.getString(R.string.point_waypoint_simple_format, index + 1, point.address)
                             }
 
                             title = label

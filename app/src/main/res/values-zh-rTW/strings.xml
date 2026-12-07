@@ -1,0 +1,77 @@
+<resources>
+    <string name="app_name">運動軌跡</string>
+    <string name="status_title">運行狀態</string>
+    <string name="status_recording_format">記錄中 · 每 %s</string>
+    <string name="status_stopped">未記錄</string>
+    <string name="unit_minutes">%d 分鐘</string>
+    <string name="unit_seconds">%d 秒</string>
+    <string name="stats_points">累積打點</string>
+    <string name="unit_count">%d 個</string>
+    <string name="stats_interval">打點間隔</string>
+    <string name="last_point_format">最近打點: %s</string>
+    <string name="last_point_detail_format">採集時間: %s · (%.4f, %.4f)</string>
+    <string name="home_tip">提示: 點擊 START 後前後臺將持續按設定間隔自動打點並寫入資料庫。可點擊右上角「軌跡」查看路線地圖或「設置」修改打點間隔。</string>
+
+    <string name="btn_stop">停止</string>
+    <string name="btn_start">開始</string>
+    <string name="btn_stop_text">STOP</string>
+    <string name="btn_start_text">START</string>
+    <string name="btn_stop_hint">點擊停止記錄</string>
+    <string name="btn_start_hint">點擊開始記錄</string>
+
+    <string name="track_title">軌跡路線地圖</string>
+    <string name="track_points_count_format">共包含 %d 個打點位置</string>
+    <string name="refresh_track">刷新軌跡</string>
+    <string name="loading_points">正在讀取軌跡點…</string>
+    <string name="refresh_data">刷新數據</string>
+    <string name="point_start">起點</string>
+    <string name="point_end">終點</string>
+    <string name="point_waypoint_format">途經點 %d</string>
+    <string name="point_waypoint_simple_format">點 %d: %s</string>
+    <string name="point_info_format">點位信息 (%d / %d)</string>
+    <string name="close">關閉</string>
+    <string name="address_label">詳細地址</string>
+    <string name="no_data">暫無數據</string>
+    <string name="no_track_records">暫無軌跡記錄</string>
+    <string name="no_track_hint">開啟記錄後將在此處自動繪製行動軌跡路線</string>
+
+    <string name="settings_title">偏好配置與設置</string>
+    <string name="back">返回</string>
+    <string name="interval_setting_title">自動打點時間間隔</string>
+    <string name="interval_setting_desc">應用在後臺運行時，將按照設定的時間間隔定期記錄當前的座標及詳細地址。</string>
+    <string name="interval_toast_format">打點間隔已修改為 %s</string>
+    <string name="clear_data_title">清除軌跡數據</string>
+    <string name="clear_data_desc">目前本地已存儲 %d 條軌跡位置數據。清空後所有歷史路線將永久刪除且不可恢復。</string>
+    <string name="clear_data_btn">清空全部軌跡記錄</string>
+    <string name="clear_dialog_title">確認清空全部軌跡數據？</string>
+    <string name="clear_dialog_text">此操作將永久清空資料庫中的全部 %d 條軌跡數據。若當前正在進行後臺記錄，記錄任務也將同步停止。此操作無法撤銷。</string>
+    <string name="clear_confirm">確認清空</string>
+    <string name="cancel">取消</string>
+    <string name="clear_toast">已清空全部軌跡數據</string>
+
+    <string name="interval_30s">30秒</string>
+    <string name="interval_1min">1分鐘 (預設)</string>
+    <string name="interval_2min">2分鐘</string>
+    <string name="interval_5min">5分鐘</string>
+    <string name="interval_10min">10分鐘</string>
+    <string name="interval_15min">15分鐘</string>
+
+    <string name="toast_start_recording">已啟動軌跡打點記錄</string>
+    <string name="toast_location_rationale">軌跡記錄需要精確位置權限，請重新開始並選擇「精確位置」</string>
+    <string name="dialog_permission_title">需要精確位置權限</string>
+    <string name="dialog_permission_text">模糊位置可能偏離實際地點數公里。記錄運動軌跡需要開啟定位權限，並選擇「精確位置」。</string>
+    <string name="go_to_settings">前往設置</string>
+    <string name="continue_auth">繼續授權</string>
+    <string name="dialog_stop_title">確認停止記錄軌跡？</string>
+    <string name="dialog_stop_text">停止後將結束當前的後臺定時打點任務。已記錄的軌跡數據會完整保留在本地軌跡頁中。</string>
+    <string name="stop_confirm">確認停止</string>
+    <string name="continue_recording">繼續記錄</string>
+    <string name="toast_stop_recording">已停止軌跡打點記錄</string>
+
+    <string name="location_fallback_warning">本次未獲取可靠定位，已跳過打點；請檢查精確位置權限和系統定位</string>
+    <string name="address_unavailable_format">地址暫不可用 (%.5f, %.5f)</string>
+    <string name="notification_title">運動軌跡記錄中</string>
+    <string name="notification_content_format">正在後臺持續打點（打點間隔: %s）</string>
+    <string name="notification_channel_name">運動軌跡記錄服務</string>
+    <string name="notification_channel_desc">用於後臺定時定位與軌跡繪製的服務通知</string>
+</resources>

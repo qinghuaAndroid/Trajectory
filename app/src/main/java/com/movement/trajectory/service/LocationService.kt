@@ -143,7 +143,7 @@ class LocationService : Service() {
                 coroutineContext.ensureActive()
                 updateNotificationContent(
                     prefManager.getRecordIntervalSeconds(),
-                    "本次未获取可靠定位，已跳过打点；请检查精确位置权限和系统定位"
+                    getString(R.string.location_fallback_warning)
                 )
                 return
             }
@@ -204,14 +204,14 @@ class LocationService : Service() {
         )
 
         val intervalDesc = if (intervalSec % 60 == 0) {
-            "${intervalSec / 60} 分钟"
+            getString(R.string.unit_minutes, intervalSec / 60)
         } else {
-            "$intervalSec 秒"
+            getString(R.string.unit_seconds, intervalSec)
         }
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("运动轨迹记录中")
-            .setContentText(status ?: "正在后台持续打点（打点间隔: $intervalDesc）")
+            .setContentTitle(getString(R.string.notification_title))
+            .setContentText(status ?: getString(R.string.notification_content_format, intervalDesc))
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setOngoing(true)
             .setContentIntent(pendingIntent)
@@ -223,10 +223,10 @@ class LocationService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "运动轨迹记录服务",
+                getString(R.string.notification_channel_name),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "用于后台定时定位与轨迹绘制的服务通知"
+                description = getString(R.string.notification_channel_desc)
             }
             val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             notificationManager.createNotificationChannel(channel)

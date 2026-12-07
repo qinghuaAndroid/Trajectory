@@ -1,0 +1,77 @@
+<resources>
+    <string name="app_name">Trajectory</string>
+    <string name="status_title">Status</string>
+    <string name="status_recording_format">Recording · Every %s</string>
+    <string name="status_stopped">Stopped</string>
+    <string name="unit_minutes">%d mins</string>
+    <string name="unit_seconds">%d secs</string>
+    <string name="stats_points">Recorded Points</string>
+    <string name="unit_count">%d</string>
+    <string name="stats_interval">Interval</string>
+    <string name="last_point_format">Last Point: %s</string>
+    <string name="last_point_detail_format">Time: %s · (%.4f, %.4f)</string>
+    <string name="home_tip">Tip: After tapping START, the app will continue recording points in the background at the set interval. Tap \"Track\" to view the map or \"Settings\" to change the interval.</string>
+
+    <string name="btn_stop">Stop</string>
+    <string name="btn_start">Start</string>
+    <string name="btn_stop_text">STOP</string>
+    <string name="btn_start_text">START</string>
+    <string name="btn_stop_hint">Tap to stop recording</string>
+    <string name="btn_start_hint">Tap to start recording</string>
+
+    <string name="track_title">Trajectory Map</string>
+    <string name="track_points_count_format">%d points recorded</string>
+    <string name="refresh_track">Refresh Track</string>
+    <string name="loading_points">Loading track points…</string>
+    <string name="refresh_data">Refresh Data</string>
+    <string name="point_start">Start</string>
+    <string name="point_end">End</string>
+    <string name="point_waypoint_format">Waypoint %d</string>
+    <string name="point_waypoint_simple_format">Point %d: %s</string>
+    <string name="point_info_format">Point Info (%d / %d)</string>
+    <string name="close">Close</string>
+    <string name="address_label">Address</string>
+    <string name="no_data">No Data</string>
+    <string name="no_track_records">No Track Records</string>
+    <string name="no_track_hint">Movement route will be drawn here after you start recording</string>
+
+    <string name="settings_title">Settings &amp; Preferences</string>
+    <string name="back">Back</string>
+    <string name="interval_setting_title">Auto-recording Interval</string>
+    <string name="interval_setting_desc">When the app runs in the background, it will periodically record current coordinates and address at the set interval.</string>
+    <string name="interval_toast_format">Interval updated to %s</string>
+    <string name="clear_data_title">Clear Track Data</string>
+    <string name="clear_data_desc">%d location points currently stored locally. Clearing will permanently delete all history.</string>
+    <string name="clear_data_btn">Clear All Records</string>
+    <string name="clear_dialog_title">Clear all track data?</string>
+    <string name="clear_dialog_text">This action will permanently delete all %d track points from the database. If background recording is active, it will also stop. This cannot be undone.</string>
+    <string name="clear_confirm">Clear</string>
+    <string name="cancel">Cancel</string>
+    <string name="clear_toast">All track data cleared</string>
+
+    <string name="interval_30s">30s</string>
+    <string name="interval_1min">1 min (Default)</string>
+    <string name="interval_2min">2 mins</string>
+    <string name="interval_5min">5 mins</string>
+    <string name="interval_10min">10 mins</string>
+    <string name="interval_15min">15 mins</string>
+
+    <string name="toast_start_recording">Trajectory recording started</string>
+    <string name="toast_location_rationale">Precise location permission is required for track recording. Please restart and select \"Precise\".</string>
+    <string name="dialog_permission_title">Precise Location Required</string>
+    <string name="dialog_permission_text">Approximate location may be inaccurate. Tracking requires location permission set to \"Precise\".</string>
+    <string name="go_to_settings">Go to Settings</string>
+    <string name="continue_auth">Continue</string>
+    <string name="dialog_stop_title">Stop recording trajectory?</string>
+    <string name="dialog_stop_text">Stopping will end the background recording task. Recorded data will be kept locally.</string>
+    <string name="stop_confirm">Stop</string>
+    <string name="continue_recording">Keep Recording</string>
+    <string name="toast_stop_recording">Trajectory recording stopped</string>
+
+    <string name="location_fallback_warning">Reliable location unavailable, skipped point; please check location permission and GPS</string>
+    <string name="address_unavailable_format">Address unavailable (%.5f, %.5f)</string>
+    <string name="notification_title">Recording Trajectory</string>
+    <string name="notification_content_format">Recording in background (Interval: %s)</string>
+    <string name="notification_channel_name">Trajectory Recording Service</string>
+    <string name="notification_channel_desc">Service notification for background location tracking</string>
+</resources>

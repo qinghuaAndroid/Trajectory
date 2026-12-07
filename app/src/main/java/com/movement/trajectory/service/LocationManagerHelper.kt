@@ -10,7 +10,6 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Build
-import android.os.Bundle
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
@@ -19,6 +18,7 @@ import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
+import com.movement.trajectory.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -67,14 +67,14 @@ class LocationManagerHelper(private val context: Context) {
 
             override fun onProviderEnabled(provider: String) = Unit
             override fun onProviderDisabled(provider: String) = Unit
-
-            @Deprecated("Deprecated in Android")
-            override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
         }
         var bestLocation: Location? = null
         try {
             // Request system fixes independently so devices without working GMS can still use GPS.
-            for (provider in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) {
+            for (provider in listOf(
+                LocationManager.GPS_PROVIDER,
+                LocationManager.NETWORK_PROVIDER
+            )) {
                 try {
                     if (locationManager.isProviderEnabled(provider)) {
                         locationManager.requestLocationUpdates(
@@ -138,69 +138,77 @@ class LocationManagerHelper(private val context: Context) {
 
     private fun isUsableLocation(location: Location): Boolean =
         location.latitude.isFinite() && location.latitude in -90.0..90.0 &&
-            location.longitude.isFinite() && location.longitude in -180.0..180.0 &&
-            isUsableLocationFix(
-                location.elapsedRealtimeNanos,
-                SystemClock.elapsedRealtimeNanos(),
-                location.accuracy.takeIf { location.hasAccuracy() }
-            )
+                location.longitude.isFinite() && location.longitude in -180.0..180.0 &&
+                isUsableLocationFix(
+                    location.elapsedRealtimeNanos,
+                    SystemClock.elapsedRealtimeNanos(),
+                    location.accuracy.takeIf { location.hasAccuracy() }
+                )
 
-    suspend fun getAddress(latitude: Double, longitude: Double): String = withContext(Dispatchers.IO) {
-        val fallbackAddress = "地址暂不可用 (%.5f, %.5f)".format(Locale.CHINA, latitude, longitude)
-        if (!Geocoder.isPresent()) {
-            Log.w(TAG, "No geocoder implementation available")
-            return@withContext fallbackAddress
-        }
-        val geocoder = Geocoder(context, Locale.CHINA)
-        repeat(GEOCODE_ATTEMPTS) { attempt ->
-            ensureActive()
-            try {
-                val addresses = withTimeoutOrNull(GEOCODE_TIMEOUT_MS.milliseconds) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        suspendCancellableCoroutine<List<Address>> { continuation ->
-                            geocoder.getFromLocation(latitude, longitude, 1, object : Geocoder.GeocodeListener {
-                                override fun onGeocode(addresses: MutableList<Address>) {
-                                    if (continuation.isActive) continuation.resume(addresses)
-                                }
+    suspend fun getAddress(latitude: Double, longitude: Double): String =
+        withContext(Dispatchers.IO) {
+            val fallbackAddress =
+                context.getString(R.string.address_unavailable_format, latitude, longitude)
+            if (!Geocoder.isPresent()) {
+                Log.w(TAG, "No geocoder implementation available")
+                return@withContext fallbackAddress
+            }
+            val geocoder = Geocoder(context, Locale.getDefault())
+            repeat(GEOCODE_ATTEMPTS) { attempt ->
+                ensureActive()
+                try {
+                    val addresses = withTimeoutOrNull(GEOCODE_TIMEOUT_MS.milliseconds) {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            suspendCancellableCoroutine { continuation ->
+                                geocoder.getFromLocation(
+                                    latitude,
+                                    longitude,
+                                    1,
+                                    object : Geocoder.GeocodeListener {
+                                        override fun onGeocode(addresses: MutableList<Address>) {
+                                            if (continuation.isActive) continuation.resume(addresses)
+                                        }
 
-                                override fun onError(errorMessage: String?) {
-                                    Log.w(TAG, "Reverse geocoding failed")
-                                    if (continuation.isActive) continuation.resume(emptyList())
-                                }
-                            })
-                        }
-                    } else {
-                        runInterruptible {
-                            @Suppress("DEPRECATION")
-                            geocoder.getFromLocation(latitude, longitude, 1).orEmpty()
+                                        override fun onError(errorMessage: String?) {
+                                            Log.w(TAG, "Reverse geocoding failed")
+                                            if (continuation.isActive) continuation.resume(emptyList())
+                                        }
+                                    })
+                            }
+                        } else {
+                            runInterruptible {
+                                @Suppress("DEPRECATION")
+                                geocoder.getFromLocation(latitude, longitude, 1).orEmpty()
+                            }
                         }
                     }
+                    addresses?.firstOrNull()?.let { address ->
+                        buildAddressText(
+                            (0..address.maxAddressLineIndex).map { address.getAddressLine(it) },
+                            listOf(
+                                address.adminArea, address.locality, address.subLocality,
+                                address.thoroughfare, address.subThoroughfare, address.premises,
+                                address.featureName
+                            )
+                        )?.let { return@withContext it }
+                    }
+                    Log.w(TAG, "Reverse geocoding returned no usable address (attempt ${attempt + 1})")
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: IOException) {
+                    Log.w(TAG, "Reverse geocoding service unavailable (attempt ${attempt + 1})", e)
+                } catch (e: IllegalArgumentException) {
+                    Log.w(TAG, "Invalid coordinates for reverse geocoding", e)
+                    return@withContext fallbackAddress
+                } catch (e: IllegalStateException) {
+                    Log.w(TAG, "Reverse geocoding unavailable (attempt ${attempt + 1})", e)
                 }
-                addresses?.firstOrNull()?.let { address ->
-                    buildAddressText(
-                        (0..address.maxAddressLineIndex).map { address.getAddressLine(it) },
-                        listOf(
-                            address.adminArea, address.locality, address.subLocality,
-                            address.thoroughfare, address.subThoroughfare, address.premises,
-                            address.featureName
-                        )
-                    )?.let { return@withContext it }
+                if (attempt < GEOCODE_ATTEMPTS - 1) {
+                    delay(1_000L.milliseconds)
                 }
-                Log.w(TAG, "Reverse geocoding returned no usable address (attempt ${attempt + 1})")
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: IOException) {
-                Log.w(TAG, "Reverse geocoding service unavailable (attempt ${attempt + 1})", e)
-            } catch (e: IllegalArgumentException) {
-                Log.w(TAG, "Invalid coordinates for reverse geocoding", e)
-                return@withContext fallbackAddress
-            } catch (e: IllegalStateException) {
-                Log.w(TAG, "Reverse geocoding unavailable (attempt ${attempt + 1})", e)
             }
-            if (attempt < GEOCODE_ATTEMPTS - 1) delay(1_000L)
+            fallbackAddress
         }
-        fallbackAddress
-    }
 }
 
 internal fun isUsableLocationFix(
@@ -211,7 +219,7 @@ internal fun isUsableLocationFix(
     if (elapsedRealtimeNanos !in 1..nowNanos) return false
     val ageNanos = nowNanos - elapsedRealtimeNanos
     return ageNanos <= 30_000_000_000L &&
-        accuracyMeters != null && accuracyMeters.isFinite() && accuracyMeters in 0f..100f
+            accuracyMeters != null && accuracyMeters.isFinite() && accuracyMeters in 0f..100f
 }
 
 internal fun buildAddressText(lines: List<String?>, components: List<String?>): String? {
