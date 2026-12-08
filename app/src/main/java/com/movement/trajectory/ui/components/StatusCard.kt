@@ -247,7 +247,7 @@ fun StatusCard(
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
+                                maxLines = 3,
                                 overflow = TextOverflow.Ellipsis
                             )
                             val formattedTime = SimpleDateFormat("HH:mm:ss", Locale.getDefault())

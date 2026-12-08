@@ -61,6 +61,14 @@ class TrackDatabaseHelper private constructor(context: Context) :
     }
 
     @Synchronized
+    fun updateAddress(id: Long, address: String): Int = writableDatabase.update(
+        TABLE_NAME,
+        ContentValues().apply { put(COLUMN_ADDRESS, address) },
+        "$COLUMN_ID = ?",
+        arrayOf(id.toString())
+    )
+
+    @Synchronized
     fun getAllTrackPoints(): List<TrackPoint> {
         val list = mutableListOf<TrackPoint>()
         val db = readableDatabase

@@ -23,18 +23,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlin.coroutines.coroutineContext
-import kotlin.time.Duration.Companion.milliseconds
+import androidx.core.content.edit
 
 class LocationService : Service() {
 
-    private val serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val serviceScope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
     private var recordingJob: Job? = null
     private lateinit var dbHelper: TrackDatabaseHelper
     private lateinit var prefManager: PreferenceManager
@@ -93,82 +91,86 @@ class LocationService : Service() {
             ACTION_START -> startRecording()
             ACTION_STOP -> stopRecording()
             ACTION_UPDATE_INTERVAL -> {
-                if (_isRecording.value) {
-                    restartRecordingLoop()
+                if (_isRecording.value) updateNotificationContent(prefManager.getRecordIntervalSeconds())
+            }
+            null -> {
+                if (getSharedPreferences("recording_service", MODE_PRIVATE).getBoolean("active", false)) {
+                    startRecording()
+                } else {
+                    stopSelf(startId)
                 }
             }
         }
-        return START_STICKY
+        return if (_isRecording.value) START_STICKY else START_NOT_STICKY
     }
 
     private fun startRecording() {
         if (_isRecording.value) return
-        _isRecording.value = true
-
+        // Promote before subscribing; never report recording when foreground promotion fails.
         startForegroundNotification()
-
+        _isRecording.value = true
+        getSharedPreferences("recording_service", MODE_PRIVATE).edit { putBoolean("active", true) }
+        val previous = recordingJob
         recordingJob = serviceScope.launch {
-            // Step 1: Immediate first point capture and DB insert
-            captureAndRecordPoint()
-
-            // Step 2: Loop based on current interval
-            while (_isRecording.value) {
-                val intervalSec = prefManager.getRecordIntervalSeconds()
-                delay((intervalSec * 1000L).milliseconds)
-                if (_isRecording.value) {
-                    captureAndRecordPoint()
+            previous?.cancel()
+            previous?.join()
+            try {
+                kotlinx.coroutines.coroutineScope {
+                    val sampler = LocationSampler()
+                    // One worker and one pending address: a slow geocoder never blocks point storage.
+                    val enrichment = kotlinx.coroutines.channels.Channel<TrackPoint>(
+                        kotlinx.coroutines.channels.Channel.CONFLATED
+                    )
+                    launch(Dispatchers.IO) {
+                        for (point in enrichment) {
+                            try {
+                                val address = locationHelper.getAddress(point.latitude, point.longitude)
+                                ensureActive()
+                                dbHelper.updateAddress(point.id, address)
+                                _lastPoint.compareAndSet(point, point.copy(address = address))
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                Log.w("LocationService", "Address enrichment failed", e)
+                            }
+                        }
+                    }
+                    locationHelper.locationUpdates().collect { location ->
+                        if (sampler.shouldRecord(location.elapsedRealtimeNanos,
+                                prefManager.getRecordIntervalSeconds().coerceAtLeast(1) * 1_000_000_000L)) {
+                            val point = TrackPoint(
+                                latitude = location.latitude,
+                                longitude = location.longitude,
+                                address = getString(R.string.address_unavailable_format, location.latitude, location.longitude),
+                                timestamp = location.time
+                            )
+                            val id = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                                dbHelper.insertTrackPoint(point)
+                            }
+                            this@coroutineScope.ensureActive()
+                            if (id != -1L) {
+                                val saved = point.copy(id = id)
+                                _lastPoint.value = saved
+                                enrichment.trySend(saved)
+                                updateNotificationContent(prefManager.getRecordIntervalSeconds())
+                            }
+                        }
+                    }
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("LocationService", "Location subscription failed", e)
+                stopRecording()
             }
-        }
-    }
-
-    private fun restartRecordingLoop() {
-        recordingJob?.cancel()
-        recordingJob = serviceScope.launch {
-            while (_isRecording.value) {
-                val intervalSec = prefManager.getRecordIntervalSeconds()
-                updateNotificationContent(intervalSec)
-                delay((intervalSec * 1000L).milliseconds)
-                if (_isRecording.value) {
-                    captureAndRecordPoint()
-                }
-            }
-        }
-    }
-
-    private suspend fun captureAndRecordPoint() {
-        try {
-            val location = locationHelper.getCurrentLocation()
-            if (location == null) {
-                coroutineContext.ensureActive()
-                updateNotificationContent(
-                    prefManager.getRecordIntervalSeconds(),
-                    getString(R.string.location_fallback_warning)
-                )
-                return
-            }
-            val address = locationHelper.getAddress(location.latitude, location.longitude)
-            coroutineContext.ensureActive()
-            val point = TrackPoint(
-                latitude = location.latitude,
-                longitude = location.longitude,
-                address = address,
-                timestamp = location.time
-            )
-            dbHelper.insertTrackPoint(point)
-            _lastPoint.value = point
-            updateNotificationContent(prefManager.getRecordIntervalSeconds())
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.e("LocationService", "Failed to capture track point", e)
         }
     }
 
     private fun stopRecording() {
+        getSharedPreferences("recording_service", MODE_PRIVATE).edit { putBoolean("active", false) }
         _isRecording.value = false
         recordingJob?.cancel()
-        recordingJob = null
+        // Retain the job so a rapid restart joins its subscription cleanup first.
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
