@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -27,8 +26,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -59,7 +58,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.movement.trajectory.R
-import com.movement.trajectory.ui.components.PrimaryGradientButton
 import com.movement.trajectory.ui.components.StatusCard
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -137,26 +135,24 @@ fun HomeScreen(
         }
     }
 
-    val intervalText = if (intervalSeconds % 60 == 0) {
-        stringResource(R.string.unit_minutes, intervalSeconds / 60)
-    } else {
-        stringResource(R.string.unit_seconds, intervalSeconds)
-    }
-
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    Column {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Place,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(26.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = stringResource(R.string.app_name),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = if (isRecording) stringResource(R.string.status_recording_format, intervalText) else stringResource(R.string.status_stopped),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (isRecording) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 },
@@ -188,24 +184,17 @@ fun HomeScreen(
                 .padding(innerPadding)
                 .background(MaterialTheme.colorScheme.background)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Top Status Card
+            // Top Status Card with Integrated Action Button
             StatusCard(
                 isRecording = isRecording,
                 intervalSeconds = intervalSeconds,
                 pointCount = pointCount,
-                lastPoint = lastPoint
-            )
-
-            Spacer(modifier = Modifier.height(36.dp))
-
-            // Center Action Button
-            PrimaryGradientButton(
-                isRecording = isRecording,
-                onClick = {
+                lastPoint = lastPoint,
+                onToggleRecording = {
                     if (isRecording) {
                         showStopDialog = true
                     } else {
@@ -213,8 +202,6 @@ fun HomeScreen(
                     }
                 }
             )
-
-            Spacer(modifier = Modifier.height(36.dp))
 
             // Bottom Tip Card
             Card(
@@ -242,8 +229,6 @@ fun HomeScreen(
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 
@@ -289,7 +274,7 @@ fun HomeScreen(
             onDismissRequest = { showStopDialog = false },
             icon = {
                 Icon(
-                    imageVector = Icons.Default.Warning,
+                    imageVector = Icons.Default.Place,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(36.dp)
